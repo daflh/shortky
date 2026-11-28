@@ -6,6 +6,7 @@ import { db } from '../db/client'
 import { links, type NewLink } from '../db/schema'
 import { encryptData } from '../utils/crypto'
 import { generateRandomAlias, validateCustomAlias } from '../utils/alias'
+import { log } from '../utils/log'
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024 // 25MB
 const UPLOAD_DIR = path.join(process.cwd(), '.data', 'uploads')
@@ -120,16 +121,35 @@ export default defineEventHandler(async (event) => {
   for (let attempt = 0; attempt < MAX_ALIAS_RETRIES; attempt++) {
     try {
       await db.insert(links).values(payload)
+      // Content of text/file links is deliberately not logged (it may be private);
+      // a URL link's destination is the point of the link, so that is.
+      log('info', 'shortky:links', 'link created', {
+        id: payload.id,
+        alias: payload.alias,
+        type: payload.type,
+        expiresAt: payload.expiresAt,
+        burnAfterRead: payload.burnAfterRead,
+        isEncrypted: payload.isEncrypted,
+        autoRedirect: payload.autoRedirect,
+        url: type === 'url' ? payload.content : undefined,
+        textLength: type === 'text' ? fields.content?.length : undefined,
+        file: type === 'file'
+          ? { name: payload.fileName, mime: payload.fileMime, bytes: payload.fileSize, path: payload.filePath }
+          : undefined
+      })
       return { alias: payload.alias }
     } catch (error: any) {
       if (error.code === '23505') {
         if (customAlias) {
+          log('warn', 'shortky:links', 'custom alias already in use', { alias: customAlias })
           throw createError({ statusCode: 409, statusMessage: 'Alias already in use' })
         }
         // extremely unlikely random collision
+        log('warn', 'shortky:links', 'random alias collided, retrying', { alias: payload.alias, attempt })
         payload.alias = generateRandomAlias()
         continue
       }
+      log('error', 'shortky:links', 'insert failed', error)
       throw createError({ statusCode: 500, statusMessage: error.message || 'Internal Server Error' })
     }
   }
