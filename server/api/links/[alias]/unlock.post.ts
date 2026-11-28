@@ -4,6 +4,7 @@ import { getRouterParam, readBody, createError, setResponseHeader, defineEventHa
 import { db } from '../../../db/client'
 import { links } from '../../../db/schema'
 import { decryptData } from '../../../utils/crypto'
+import { log } from '../../../utils/log'
 
 export default defineEventHandler(async (event) => {
   const alias = getRouterParam(event, 'alias')
@@ -40,6 +41,7 @@ export default defineEventHandler(async (event) => {
         await db.delete(links).where(eq(links.id, record.id))
       }
 
+      log('debug', 'shortky:links', 'text link unlocked', { alias, burned: record.burnAfterRead })
       return { content: decrypted.toString('utf8') }
     }
 
@@ -53,9 +55,13 @@ export default defineEventHandler(async (event) => {
       fs.unlink(record.filePath!, () => {})
     }
 
+    log('debug', 'shortky:links', 'file link unlocked', {
+      alias, bytes: decrypted.length, mime: record.fileMime, burned: record.burnAfterRead
+    })
     return decrypted
   } catch (error: any) {
     if (error.statusCode) throw error
+    log('warn', 'shortky:links', 'unlock failed: decryption error (wrong password?)', { alias })
     throw createError({ statusCode: 401, statusMessage: 'Decryption failed. Incorrect password?' })
   }
 })

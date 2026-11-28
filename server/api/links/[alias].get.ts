@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { getRouterParam, createError, defineEventHandler } from 'h3'
 import { db } from '../../db/client'
 import { links } from '../../db/schema'
+import { log } from '../../utils/log'
 
 export default defineEventHandler(async (event) => {
   const alias = getRouterParam(event, 'alias')
@@ -32,7 +33,11 @@ export default defineEventHandler(async (event) => {
 
   if (record.burnAfterRead && deliversContentHere) {
     await db.delete(links).where(eq(links.id, record.id))
+    log('info', 'shortky:links', 'burn-after-read link deleted', { alias })
   }
 
+  log('debug', 'shortky:links', 'link served', {
+    alias, type: record.type, deliversContentHere, isEncrypted: record.isEncrypted, burned: record.burnAfterRead && deliversContentHere
+  })
   return response
 })

@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { getRouterParam, createError, setResponseHeader, defineEventHandler } from 'h3'
 import { db } from '../../../db/client'
 import { links } from '../../../db/schema'
+import { log } from '../../../utils/log'
 
 export default defineEventHandler(async (event) => {
   const alias = getRouterParam(event, 'alias')
@@ -27,5 +28,8 @@ export default defineEventHandler(async (event) => {
     fs.unlink(record.filePath!, () => {})
   }
 
+  log('debug', 'shortky:links', 'file served', {
+    alias, bytes: buffer.length, mime: record.fileMime, burned: record.burnAfterRead
+  })
   return buffer
 })
