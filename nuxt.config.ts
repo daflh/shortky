@@ -21,6 +21,11 @@ export default defineNuxtConfig({
   colorMode: {
     preference: 'dark'
   },
+  nitro: {
+    experimental: { tasks: true },
+    // Runs daily at 03:00 UTC; the task itself no-ops unless CLEANUP_ENABLED is set
+    scheduledTasks: { '0 3 * * *': ['cleanup:expired'] }
+  },
   devtools: { enabled: true },
   compatibilityDate: '2024-11-01',
 })
