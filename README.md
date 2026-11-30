@@ -26,6 +26,17 @@ pnpm dev              # open up http://localhost:3000
 
 Uploaded files are stored locally under `.data/uploads`.
 
+### Expired link cleanup (optional)
+
+Expired links stop working right away, but they stay in the database (with their files). To delete them automatically, set these in your `.env`:
+
+```bash
+CLEANUP_ENABLED=true        # off by default
+CLEANUP_RETENTION_DAYS=60   # days to keep a link after it expires (default 60, 0 = delete right away)
+```
+
+The cleanup runs daily at 03:00 UTC and permanently deletes expired links along with their files. Restart the app after changing these.
+
 ### Production build
 
 ```bash
